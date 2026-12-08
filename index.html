@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>સ્માર્ટ ખાતા અને ઇન્વેન્ટરી</title>
+    <!-- PWA Meta Tags -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#10b981">
+    <meta name="description" content="ગુજરાતી સ્માર્ટ ખાતા - નાના વેપારીઓ માટે સરળ બિલિંગ અને ઇન્વેન્ટરી એપ">
+    <!-- Inline SVG Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📒</text></svg>">
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --secondary: #3b82f6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: var(--text-main);
+            padding-bottom: 80px;
+            font-size: 16px;
+        }
+
+        /* Typography */
+        h1, h2, h3 { margin: 0; padding-bottom: 8px; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .bold { font-weight: bold; }
+        .small { font-size: 0.85rem; }
+
+        /* Layout */
+        .container { padding: 15px; max-width: 600px; margin: 0 auto; }
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Dashboard Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        .stat-card {
+            padding: 15px;
+            border-radius: 12px;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .stat-val { font-size: 1.4rem; font-weight: bold; margin-top: 5px; }
+        .stat-label { font-size: 0.9rem; opacity: 0.9; }
+
+        /* Buttons */
+        .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-secondary { background-color: var(--secondary); color: white; }
+        .btn-outline { background-color: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-icon { width: 45px; height: 45px; padding: 0; border-radius: 50%; }
+
+        /* Badge Styles for Transaction Types */
+        .badge {
+            padding: 2px 8px;
+            border-radius: 99px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-right: 6px;
+        }
+        .badge-sale { background: #d1fae5; color: #065f46; }
+        .badge-credit { background: #fee2e2; color: #991b1b; }
+        .badge-payment { background: #dbeafe; color: #1e40af; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-danger { background: #fee2e2; color: #991b1b; }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .nav-item.active { color: var(--primary); font-weight: bold; }
+        .nav-icon { font-size: 1.5rem; margin-bottom: 4px; }
+
+        /* Voice Section */
+        .voice-section {
+            background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .mic-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: white;
+            border: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            color: var(--primary);
+            font-size: 2rem;
+            margin-bottom: 10px;
+            animation: pulse-border 2s infinite;
+        }
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 255, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+        .mic-btn.listening { background: var(--danger); color: white; animation: ripple 1.5s infinite; }
+        @keyframes ripple {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* Quick Entry Bar */
+        .quick-entry {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255,255,255,0.3);
+        }
+        .quick-entry input { flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 0.95rem; }
+        .quick-entry .btn { width: auto; padding: 10px 14px; margin: 0; }
+
+        /* Sample Command Chips */
+        .sample-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+        .chip {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        /* List Styling */
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #edf2f7;
+        }
+        .list-item:last-child { border-bottom: none; }
+        .item-info h4 { margin: 0; font-size: 1rem; }
+        .item-info p { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
+        .amount-pos { color: var(--primary); font-weight: bold; }
+        .amount-neg { color: var(--danger); font-weight: bold; }
+
+        /* Modal / Overlay */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        .modal {
+            background: white;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 15px 0;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        label { font-weight: 500; font-size: 0.9rem; color: var(--text-main); }
+
+        /* Utilities */
+        .hidden { display: none !important; }
+        .flex { display: flex; align-items: center; gap: 8px; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .clickable { cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="app-container" class="container">
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="view">
+            <h2 class="text-center">સ્માર્ટ દુકાન ડેશબોર્ડ</h2>
+
+            <div class="grid">
+                <div class="stat-card" style="background-color: var(--primary);">
+                    <span class="stat-label">આજનો વકરો</span>
+                    <span class="stat-val" id="dash-today-sales">₹0</span>
+                </div>
+                <div class="stat-card" style="background-color: var(--danger);">
+                    <span class="stat-label">કુલ ઉધારી</span>
+                    <span class="stat-val" id="dash-total-pending">₹0</span>
+                </div>
+                <div class="stat-card" style="background-color: var(--secondary);">
+                    <span class="stat-label">અંદાજિત નફો</span>
+                    <span class="stat-val" id="dash-profit">₹0</span>
+                </div>
+                <div class="stat-card" style="background-color: var(--warning);">
+                    <span class="stat-label">ઓછો સ્ટોક</span>
+                    <span class="stat-val" id="dash-low-stock">0</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <button class="btn btn-outline" onclick="readSummaryAloud()">
+                    🔊 દિવસનો હિસાબ બોલીને સંભળાવો
+                </button>
+            </div>
+
+            <div class="voice-section">
+                <button id="mic-btn" class="mic-btn" onclick="toggleListening()">🎤</button>
+                <h3 id="mic-status">હિસાબ લખવા માટે દબાવો</h3>
+                <p class="small" id="voice-preview">દા.ત. "રમેશભાઈ ૫૦૦ ઉધાર" અથવા "સાબુ ૧૦ વેચાયા"</p>
+
+                <!-- Quick Manual Entry Bar -->
+                <div class="quick-entry">
+                    <input type="text" id="voice-text-input" placeholder="કમાન્ડ લખો અથવા નીચેના બટન દબાવો..." onkeypress="if(event.key==='Enter') executeManualCommand()">
+                    <button class="btn btn-secondary" onclick="executeManualCommand()">ચલાવો</button>
+                </div>
+
+                <!-- Sample Command Chips -->
+                <div class="sample-chips">
+                    <span class="chip" onclick="setVoiceCommand('રમેશભાઈ ૫૦૦ ઉધાર')">રમેશભાઈ ૫૦૦ ઉધાર</span>
+                    <span class="chip" onclick="setVoiceCommand('રમેશભાઈ ૨૦૦ જમા')">રમેશભાઈ ૨૦૦ જમા</span>
+                    <span class="chip" onclick="setVoiceCommand('ઘઉં ૨ કિલો વેચાયો')">ઘઉં ૨ કિલો વેચાયો</span>
+                    <span class="chip" onclick="setVoiceCommand('ખાંડ ૧ કિલો વેચાઈ')">ખાંડ ૧ કિલો વેચાઈ</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="flex-between">
+                    <h3>તાજા વ્યવહારો</h3>
+                    <button class="btn btn-secondary btn-icon" style="width:auto; padding: 5px 10px; margin:0;" onclick="showAddSaleModal()">+</button>
+                </div>
+                <div id="recent-transactions-list">
+                    <!-- Transactions go here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Khata View -->
+        <div id="view-khata" class="view hidden">
+            <div class="flex-between">
+                <h2>ગ્રાહક ખાતા (ઉધારી)</h2>
+                <button class="btn btn-primary" style="width: auto;" onclick="showAddCustomerModal()">+ નવો ગ્રાહક</button>
+            </div>
+            <div class="card">
+                <input type="text" id="search-khata" placeholder="ગ્રાહક શોધો..." onkeyup="filterKhata()">
+                <div id="khata-list">
+                    <!-- Khata items go here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory View -->
+        <div id="view-stock" class="view hidden">
+            <div class="flex-between">
+                <h2>સ્ટોક મેનેજમેન્ટ</h2>
+                <button class="btn btn-primary" style="width: auto;" onclick="showAddItemModal()">+ નવી આઈટમ</button>
+            </div>
+            <div class="card">
+                <input type="text" id="search-stock" placeholder="આઈટમ શોધો..." onkeyup="filterStock()">
+                <div id="stock-list">
+                    <!-- Stock items go here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings/Data View -->
+        <div id="view-settings" class="view hidden">
+            <h2>સેટિંગ્સ અને બેકઅપ</h2>
+
+            <div class="card">
+                <h3>દુકાનની વિગતો (Shop Profile)</h3>
+                <label>દુકાનનું નામ</label>
+                <input type="text" id="shop-name" placeholder="દા.ત. શ્રી કૃપા કિરાણા" value="">
+                <label>UPI ID (વેચાણ માટે)</label>
+                <input type="text" id="shop-upi" placeholder="દા.ત. shop@upi / 9876543210@ybl" value="">
+                <button class="btn btn-primary" onclick="saveShopProfile()">સાચવો</button>
+            </div>
+
+            <div class="card">
+                <h3>ડેટા મેનેજમેન્ટ</h3>
+                <button class="btn btn-secondary" onclick="exportData()">💾 ડેટા બેકઅપ લો (JSON)</button>
+                <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">📂 બેકઅપ પાછું લાવો</button>
+                <input type="file" id="import-file" class="hidden" accept=".json" onchange="importData(event)">
+                <button class="btn btn-danger" onclick="resetApp()">⚠️ બધો ડેટા સાફ કરો</button>
+            </div>
+            <div class="card">
+                <h3>એપ વિશે</h3>
+                <p>ગુજરાતી સ્માર્ટ ખાતા v2.0</p>
+                <p class="small text-muted">નાના વેપારીઓ માટે ખાસ બનાવેલ એપ. PWA સપોર્ટ સાથે.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-overlay" class="overlay" onclick="closeModals(event)">
+        <!-- Add Customer Modal -->
+        <div id="modal-add-customer" class="modal hidden" onclick="event.stopPropagation()">
+            <h3>નવો ગ્રાહક ઉમેરો</h3>
+            <label>નામ</label>
+            <input type="text" id="cust-name" placeholder="દા.ત. રમેશભાઈ">
+            <label>મોબાઈલ નંબર</label>
+            <input type="number" id="cust-phone" placeholder="મોબાઈલ નંબર">
+            <button class="btn btn-primary" onclick="addCustomer()">સાચવો</button>
+            <button class="btn btn-outline" onclick="closeModals()">રદ કરો</button>
+        </div>
+
+        <!-- Add Item Modal -->
+        <div id="modal-add-item" class="modal hidden" onclick="event.stopPropagation()">
+            <h3>નવી આઈટમ ઉમેરો</h3>
+            <label>આઈટમનું નામ</label>
+            <input type="text" id="item-name" placeholder="દા.ત. પારલે જી">
+            <div class="grid">
+                <div>
+                    <label>ખરીદ ભાવ</label>
+                    <input type="number" id="item-cost" placeholder="₹">
+                </div>
+                <div>
+                    <label>વેચાણ ભાવ</label>
+                    <input type="number" id="item-sell" placeholder="₹">
+                </div>
+            </div>
+            <label>સ્ટોક ક્વોન્ટિટી</label>
+            <input type="number" id="item-qty" placeholder="0">
+            <label>ચેતવણી લિમિટ (Low Stock)</label>
+            <input type="number" id="item-limit" value="5">
+            <button class="btn btn-primary" onclick="addItem()">સાચવો</button>
+            <button class="btn btn-outline" onclick="closeModals()">રદ કરો</button>
+        </div>
+
+        <!-- Transaction Modal -->
+        <div id="modal-transaction" class="modal hidden" onclick="event.stopPropagation()">
+            <h3 id="trans-title">વ્યવહાર ઉમેરો</h3>
+            <input type="hidden" id="trans-cust-id">
+            <label>રકમ (₹)</label>
+            <input type="number" id="trans-amount" placeholder="0">
+            <label>નોંધ</label>
+            <input type="text" id="trans-note" placeholder="શાના માટે?">
+            <button class="btn btn-primary" id="trans-btn-save" onclick="saveTransaction()">જમા / ઉધાર કરો</button>
+            <button class="btn btn-outline" onclick="closeModals()">રદ કરો</button>
+        </div>
+
+        <!-- Add Sale Modal -->
+        <div id="modal-sale" class="modal hidden" onclick="event.stopPropagation()">
+            <h3>ઝડપી વેચાણ (Cash Sale)</h3>
+            <label>આઈટમ પસંદ કરો</label>
+            <select id="sale-item-select">
+                <!-- Options from inventory -->
+            </select>
+            <label>ક્વોન્ટિટી</label>
+            <input type="number" id="sale-qty" value="1" min="1">
+            <button class="btn btn-primary" onclick="processQuickSale()">વેચાણ કન્ફર્મ કરો</button>
+            <button class="btn btn-outline" onclick="closeModals()">રદ કરો</button>
+        </div>
+
+        <!-- Customer History Modal -->
+        <div id="modal-history" class="modal hidden" onclick="event.stopPropagation()">
+            <h3 id="history-title">ગ્રાહક હિસ્ટરી</h3>
+            <div id="history-list"></div>
+            <button class="btn btn-outline" onclick="closeModals()">બંધ કરો</button>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a class="nav-item active" onclick="switchView('dashboard', this)">
+            <span class="nav-icon">🏠</span>
+            <span>હોમ</span>
+        </a>
+        <a class="nav-item" onclick="switchView('khata', this)">
+            <span class="nav-icon">📖</span>
+            <span>ખાતા</span>
+        </a>
+        <a class="nav-item" onclick="switchView('stock', this)">
+            <span class="nav-icon">📦</span>
+            <span>સ્ટોક</span>
+        </a>
+        <a class="nav-item" onclick="switchView('settings', this)">
+            <span class="nav-icon">⚙️</span>
+            <span>સેટિંગ્સ</span>
+        </a>
+    </nav>
+
+    <script>
+        // --- Data Model & State ---
+        let state = {
+            customers: [],
+            inventory: [],
+            transactions: [],
+            shopProfile: { name: '', upi: '' }
+        };
+
+        const STORAGE_KEY = 'GJ_SMART_KHATA_DATA';
+        const GUJ_DIGITS = '૦૧૨૩૪૫૬૭૮૯';
+
+        // --- Initialization ---
+        function init() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                state = JSON.parse(savedData);
+                // Ensure shopProfile exists for old data
+                if (!state.shopProfile) state.shopProfile = { name: '', upi: '' };
+            } else {
+                loadSampleData();
+            }
+            renderAll();
+        }
+
+        function loadSampleData() {
+            state.customers = [
+                { id: 1, name: "રમેશભાઈ શાહ", phone: "9876543210", balance: 500 },
+                { id: 2, name: "ગીતાબેન પટેલ", phone: "9825012345", balance: -200 }
+            ];
+            state.inventory = [
+                { id: 1, name: "ઘઉં (૧ કિલો)", cost: 25, sell: 35, qty: 50, limit: 10 },
+                { id: 2, name: "ખાંડ (૧ કિલો)", cost: 38, sell: 45, qty: 5, limit: 10 },
+                { id: 3, name: "ચા (૨૫૦ ગ્રામ)", cost: 80, sell: 100, qty: 20, limit: 5 }
+            ];
+            state.transactions = [
+                { id: Date.now(), type: 'sale', amount: 35, note: 'ઘઉં ૧ કિલો', date: new Date().toISOString(), profit: 10 }
+            ];
+            state.shopProfile = { name: 'શ્રી કૃપા કિરાણા', upi: 'shop@upi' };
+            saveState();
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        // --- View Switching ---
+        function switchView(viewId, el) {
+            document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+            document.getElementById('view-' + viewId).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+
+            renderAll();
+        }
+
+        // --- Rendering Logic ---
+        function renderAll() {
+            renderDashboard();
+            renderKhata();
+            renderStock();
+            updateItemSelects();
+            loadShopProfileUI();
+        }
+
+        function renderDashboard() {
+            const today = new Date().toISOString().split('T')[0];
+            const todaySales = state.transactions
+                .filter(t => t.date.startsWith(today))
+                .reduce((sum, t) => sum + (t.type === 'sale' ? t.amount : 0), 0);
+
+            const totalUdhari = state.customers
+                .filter(c => c.balance > 0)
+                .reduce((sum, c) => sum + c.balance, 0);
+
+            const totalProfit = state.transactions
+                .filter(t => t.date.startsWith(today))
+                .reduce((sum, t) => sum + (t.profit || 0), 0);
+
+            const lowStockCount = state.inventory.filter(i => i.qty <= i.limit).length;
+
+            document.getElementById('dash-today-sales').innerText = `₹${todaySales}`;
+            document.getElementById('dash-total-pending').innerText = `₹${totalUdhari}`;
+            document.getElementById('dash-profit').innerText = `₹${totalProfit}`;
+            document.getElementById('dash-low-stock').innerText = lowStockCount;
+
+            const list = document.getElementById('recent-transactions-list');
+            list.innerHTML = state.transactions.slice(-10).reverse().map(t => {
+                let badgeHtml = '';
+                if (t.type === 'sale') badgeHtml = '<span class="badge badge-sale">વેચાણ</span>';
+                else if (t.amount > 0) badgeHtml = '<span class="badge badge-credit">ઉધાર</span>';
+                else badgeHtml = '<span class="badge badge-payment">જમા</span>';
+
+                return `
+                <div class="list-item">
+                    <div class="item-info">
+                        <h4>${badgeHtml}${t.note || 'વ્યવહાર'}</h4>
+                        <p>${new Date(t.date).toLocaleTimeString('gu-IN', { hour: '2-digit', minute: '2-digit' })}</p>
+                    </div>
+                    <div class="${t.amount >= 0 ? 'amount-pos' : 'amount-neg'}">
+                        ₹${Math.abs(t.amount)}
+                    </div>
+                </div>
+            `;
+            }).join('') || '<p class="text-center text-muted">હજી કોઈ વ્યવહાર નથી</p>';
+        }
+
+        function renderKhata() {
+            const list = document.getElementById('khata-list');
+            list.innerHTML = state.customers.map(c => `
+                <div class="card clickable" onclick="showCustomerHistory(${c.id})">
+                    <div class="flex-between">
+                        <div>
+                            <h3 style="margin:0">${c.name}</h3>
+                            <p class="small text-muted">${c.phone}</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="${c.balance >= 0 ? 'amount-neg' : 'amount-pos'}" style="font-size: 1.2rem">
+                                ₹${Math.abs(c.balance)}
+                                <div class="small">${c.balance >= 0 ? 'બાકી (ઉધાર)' : 'વધારે (જમા)'}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex" style="margin-top:10px">
+                        <button class="btn btn-danger btn-outline" style="padding: 8px; flex:1;" onclick="event.stopPropagation(); prepareTrans(${c.id}, 'udhar')">ઉધાર</button>
+                        <button class="btn btn-primary btn-outline" style="padding: 8px; flex:1;" onclick="event.stopPropagation(); prepareTrans(${c.id}, 'jama')">જમા</button>
+                        <button class="btn btn-secondary btn-icon" title="WhatsApp Reminder" onclick="event.stopPropagation(); sendWhatsApp(${c.id})">💬</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-center text-muted">કોઈ ગ્રાહક નથી</p>';
+        }
+
+        function renderStock() {
+            const list = document.getElementById('stock-list');
+            list.innerHTML = state.inventory.map(i => `
+                <div class="list-item">
+                    <div class="item-info">
+                        <h4>${i.name} ${i.qty <= i.limit ? '<span class="badge badge-danger">Low</span>' : ''}</h4>
+                        <p>ખરીદ: ₹${i.cost} | વેચાણ: ₹${i.sell}</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="bold" style="color: ${i.qty <= i.limit ? 'var(--danger)' : 'var(--text-main)'}">
+                            ${i.qty} નંગ
+                        </div>
+                        <button class="small" style="background:none; border:none; color:var(--secondary); text-decoration:underline;" onclick="editStock(${i.id})">સ્ટોક ઉમેરો</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-center text-muted">સ્ટોક ખાલી છે</p>';
+        }
+
+        function loadShopProfileUI() {
+            document.getElementById('shop-name').value = state.shopProfile.name || '';
+            document.getElementById('shop-upi').value = state.shopProfile.upi || '';
+        }
+
+        function saveShopProfile() {
+            state.shopProfile.name = document.getElementById('shop-name').value.trim();
+            state.shopProfile.upi = document.getElementById('shop-upi').value.trim();
+            saveState();
+            alert('દુકાનની વિગતો સાચવી ગઈ!');
+        }
+
+        // --- Voice Logic ---
+        const recognition = window.SpeechRecognition || window.webkitSpeechRecognition ? new (window.SpeechRecognition || window.webkitSpeechRecognition)() : null;
+        if (recognition) {
+            recognition.lang = 'gu-IN';
+            recognition.interimResults = false;
+            recognition.continuous = false;
+
+            recognition.onresult = (event) => {
+                const text = event.results[0][0].transcript;
+                document.getElementById('voice-preview').innerText = "મેં સાંભળ્યું: " + text;
+                parseVoiceCommand(text);
+                stopListening();
+            };
+
+            recognition.onerror = () => {
+                stopListening();
+                alert("માફ કરશો, હું સાંભળી શક્યો નહીં. ફરી પ્રયત્ન કરો.");
+            };
+        }
+
+        function toggleListening() {
+            if (!recognition) return alert("તમારું બ્રાઉઝર વોઈસ સપોર્ટ કરતું નથી.");
+            const btn = document.getElementById('mic-btn');
+            if (btn.classList.contains('listening')) {
+                stopListening();
+            } else {
+                startListening();
+            }
+        }
+
+        function startListening() {
+            const btn = document.getElementById('mic-btn');
+            btn.classList.add('listening');
+            document.getElementById('mic-status').innerText = "હું સાંભળું છું...";
+            recognition.start();
+        }
+
+        function stopListening() {
+            const btn = document.getElementById('mic-btn');
+            btn.classList.remove('listening');
+            document.getElementById('mic-status').innerText = "હિસાબ લખવા માટે દબાવો";
+            recognition.stop();
+        }
+
+        // Convert Gujarati digits to English
+        function gujToEngDigits(str) {
+            return str.split('').map(ch => {
+                const idx = GUJ_DIGITS.indexOf(ch);
+                return idx >= 0 ? idx : ch;
+            }).join('');
+        }
+
+        function parseVoiceCommand(text) {
+            // Convert Gujarati digits first
+            const cleanText = gujToEngDigits(text);
+            const words = cleanText.split(' ');
+            const numbers = cleanText.match(/\d+/g);
+
+            if (!numbers) return;
+            const amount = parseInt(numbers[0]);
+
+            // Check for customer match
+            for (let c of state.customers) {
+                const custFirstName = c.name.split(' ')[0];
+                if (cleanText.includes(custFirstName)) {
+                    if (cleanText.includes('ઉધાર') || cleanText.includes('બાકી')) {
+                        updateBalance(c.id, amount);
+                        speak(`ઠીક છે, ${c.name} ના ખાતામાં ${amount} રૂપિયા ઉધાર કર્યા.`);
+                    } else if (cleanText.includes('જમા') || cleanText.includes('આપ્યા')) {
+                        updateBalance(c.id, -amount);
+                        speak(`ઠીક છે, ${c.name} પાસેથી ${amount} રૂપિયા જમા લીધા.`);
+                    }
+                    renderAll(); // Refresh UI immediately
+                    return;
+                }
+            }
+
+            // Check for inventory match
+            for (let i of state.inventory) {
+                const itemKeywords = i.name.split(' ')[0].substring(0, 3);
+                if (cleanText.includes(itemKeywords)) {
+                    if (cleanText.includes('વેચ') || cleanText.includes('આપ')) {
+                        processSale(i.id, amount);
+                        speak(`ઠીક છે, ${i.name} ના ${amount} નંગ વેચાયા.`);
+                    }
+                    renderAll(); // Refresh UI immediately
+                    return;
+                }
+            }
+        }
+
+        // Manual text command execution
+        function executeManualCommand() {
+            const input = document.getElementById('voice-text-input');
+            const text = input.value.trim();
+            if (text) {
+                parseVoiceCommand(text);
+                input.value = '';
+            }
+        }
+
+        function setVoiceCommand(cmd) {
+            document.getElementById('voice-text-input').value = cmd;
+            executeManualCommand();
+        }
+
+        function speak(text) {
+            const synth = window.speechSynthesis;
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'gu-IN';
+            synth.speak(utter);
+        }
+
+        function readSummaryAloud() {
+            const today = new Date().toISOString().split('T')[0];
+            const sales = state.transactions.filter(t => t.date.startsWith(today) && t.type === 'sale').reduce((s,t) => s+t.amount, 0);
+            const profit = state.transactions.filter(t => t.date.startsWith(today)).reduce((s,t) => s+(t.profit||0), 0);
+            const text = `આજનો કુલ વકરો ${sales} રૂપિયા છે, અને અંદાજિત નફો ${profit} રૂપિયા છે.`;
+            speak(text);
+        }
+
+        // --- Operations ---
+        function addCustomer() {
+            const name = document.getElementById('cust-name').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            if (!name) return alert("નામ જરૂરી છે");
+            state.customers.push({ id: Date.now(), name, phone, balance: 0 });
+            saveState();
+            closeModals();
+            renderAll();
+        }
+
+        function addItem() {
+            const name = document.getElementById('item-name').value.trim();
+            const cost = parseFloat(document.getElementById('item-cost').value);
+            const sell = parseFloat(document.getElementById('item-sell').value);
+            const qty = parseInt(document.getElementById('item-qty').value) || 0;
+            const limit = parseInt(document.getElementById('item-limit').value) || 5;
+            if (!name || isNaN(cost) || isNaN(sell)) return alert("બધી વિગતો ભરો");
+
+            state.inventory.push({ id: Date.now(), name, cost, sell, qty, limit });
+            saveState();
+            closeModals();
+            renderAll();
+        }
+
+        function prepareTrans(custId, type) {
+            const cust = state.customers.find(c => c.id === custId);
+            document.getElementById('trans-title').innerText = `${cust.name} - ${type === 'udhar' ? 'ઉધાર' : 'જમા'}`;
+            document.getElementById('trans-cust-id').value = custId;
+            document.getElementById('trans-btn-save').setAttribute('data-type', type);
+            showModal('transaction');
+        }
+
+        function saveTransaction() {
+            const custId = parseInt(document.getElementById('trans-cust-id').value);
+            const amount = parseFloat(document.getElementById('trans-amount').value);
+            const note = document.getElementById('trans-note').value.trim();
+            const type = document.getElementById('trans-btn-save').getAttribute('data-type');
+
+            if (isNaN(amount) || amount <= 0) return alert("સાચી રકમ લખો");
+            const finalAmount = type === 'udhar' ? amount : -amount;
+
+            updateBalance(custId, finalAmount, note);
+            closeModals();
+            renderAll();
+        }
+
+        function updateBalance(custId, amount, note = "") {
+            const cust = state.customers.find(c => c.id === custId);
+            cust.balance += amount;
+            state.transactions.push({
+                id: Date.now(),
+                type: 'credit',
+                amount: amount,
+                note: `${cust.name}: ${note || (amount > 0 ? 'ઉધાર' : 'જમા')}`,
+                date: new Date().toISOString()
+            });
+            saveState();
+        }
+
+        function processQuickSale() {
+            const itemId = parseInt(document.getElementById('sale-item-select').value);
+            const qty = parseInt(document.getElementById('sale-qty').value);
+            if (isNaN(itemId) || isNaN(qty) || qty <= 0) return;
+            processSale(itemId, qty);
+            closeModals();
+            renderAll();
+        }
+
+        function processSale(itemId, qty) {
+            const item = state.inventory.find(i => i.id === itemId);
+            if (!item) return;
+
+            if (item.qty < qty) {
+                alert(`સ્ટોક ઓછો છે! ઉપલબ્ધ: ${item.qty} નંગ, માગ્યા: ${qty} નંગ`);
+                return;
+            }
+
+            item.qty -= qty;
+            const totalSell = item.sell * qty;
+            const profit = (item.sell - item.cost) * qty;
+
+            state.transactions.push({
+                id: Date.now(),
+                type: 'sale',
+                amount: totalSell,
+                profit: profit,
+                note: `${item.name} (${qty} નંગ)`,
+                date: new Date().toISOString()
+            });
+            saveState();
+        }
+
+        function sendWhatsApp(custId) {
+            const cust = state.customers.find(c => c.id === custId);
+            if (cust.balance <= 0) return alert("બાકી રકમ નથી.");
+
+            const shopName = state.shopProfile.name || 'અમારી દુકાન';
+            const upiId = state.shopProfile.upi || '';
+
+            let msg = `નમસ્તે ${cust.name},\n\n${shopName} મુજબ તમારી બાકી ઉધારી રકમ ₹${cust.balance} છે.`;
+
+            if (upiId) {
+                const upiLink = `upi://pay?pa=${encodeURIComponent(upiId)}&am=${cust.balance}&cu=INR&tn=${encodeURIComponent(`${shopName} - ${cust.name} પેમેન્ટ`)}`;
+                msg += `\n\nઆનલાઈન ચુકવવા માટે: ${upiLink}`;
+            }
+
+            msg += `\n\nમહેરબાની કરી જલ્દી જમા કરાવશો. આભાર!`;
+
+            const url = `https://wa.me/91${cust.phone}?text=${encodeURIComponent(msg)}`;
+            window.open(url, '_blank');
+        }
+
+        function editStock(id) {
+            const qty = prompt("કેટલો સ્ટોક ઉમેરવો છે?");
+            if (qty && !isNaN(qty)) {
+                state.inventory.find(i => i.id === id).qty += parseInt(qty);
+                saveState();
+                renderAll();
+            }
+        }
+
+        // Customer History Modal
+        function showCustomerHistory(custId) {
+            const cust = state.customers.find(c => c.id === custId);
+            if (!cust) return;
+
+            document.getElementById('history-title').innerText = `${cust.name} - હિસ્ટરી`;
+
+            const history = state.transactions
+                .filter(t => t.note.startsWith(cust.name + ':'))
+                .slice()
+                .reverse()
+                .map(t => {
+                    let badge = t.amount > 0 ? '<span class="badge badge-credit">ઉધાર</span>' : '<span class="badge badge-payment">જમા</span>';
+                    return `
+                    <div class="list-item">
+                        <div class="item-info">
+                            <h4>${badge}${t.note.replace(cust.name + ': ', '')}</h4>
+                            <p>${new Date(t.date).toLocaleString('gu-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+                        </div>
+                        <div class="${t.amount > 0 ? 'amount-neg' : 'amount-pos'}">
+                            ₹${Math.abs(t.amount)}
+                        </div>
+                    </div>
+                `;
+                }).join('');
+
+            document.getElementById('history-list').innerHTML = history || '<p class="text-center text-muted">કોઈ વ્યવહાર નથી</p>';
+            showModal('history');
+        }
+
+        // --- Helper functions ---
+        function updateItemSelects() {
+            const sel = document.getElementById('sale-item-select');
+            if (sel) {
+                sel.innerHTML = state.inventory.map(i => `<option value="${i.id}">${i.name} (₹${i.sell}) - સ્ટોક: ${i.qty}</option>`).join('');
+            }
+        }
+
+        function filterKhata() {
+            const query = document.getElementById('search-khata').value.toLowerCase();
+            document.querySelectorAll('#khata-list .card').forEach(card => {
+                const name = card.querySelector('h3').innerText.toLowerCase();
+                card.style.display = name.includes(query) ? 'block' : 'none';
+            });
+        }
+
+        function filterStock() {
+            const query = document.getElementById('search-stock').value.toLowerCase();
+            document.querySelectorAll('#stock-list .list-item').forEach(item => {
+                const name = item.querySelector('h4').innerText.toLowerCase();
+                item.style.display = name.includes(query) ? 'flex' : 'none';
+            });
+        }
+
+        // --- Modal Control ---
+        function showModal(id) {
+            document.getElementById('modal-overlay').style.display = 'flex';
+            document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
+            document.getElementById('modal-' + id).classList.remove('hidden');
+        }
+
+        function closeModals(e) {
+            if (e && e.target !== e.currentTarget) return; // Ignore clicks inside modal
+            document.getElementById('modal-overlay').style.display = 'none';
+        }
+
+        function showAddCustomerModal() { showModal('add-customer'); }
+        function showAddItemModal() { showModal('add-item'); }
+        function showAddSaleModal() { showModal('sale'); }
+
+        // --- Settings Operations ---
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "smart_khata_backup.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                state = JSON.parse(e.target.result);
+                // Ensure shopProfile exists
+                if (!state.shopProfile) state.shopProfile = { name: '', upi: '' };
+                saveState();
+                renderAll();
+                alert("ડેટા સફળતાપૂર્વક લોડ થયો!");
+            };
+            reader.readAsText(file);
+        }
+
+        function resetApp() {
+            if (confirm("શું તમે ખરેખર બધો ડેટા ભૂંસવા માંગો છો? આ પાછું નહીં મળે.")) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        }
+
+        // Run app
+        init();
+    </script>
+</body>
+</html>
