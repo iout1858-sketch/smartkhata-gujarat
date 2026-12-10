@@ -96,6 +96,7 @@
         .btn-outline { background-color: transparent; border: 2px solid var(--primary); color: var(--primary); }
         .btn-danger { background-color: var(--danger); color: white; }
         .btn-icon { width: 45px; height: 45px; padding: 0; border-radius: 50%; }
+        .btn-small { padding: 6px 10px; font-size: 0.8rem; width: auto; }
 
         /* Badge Styles for Transaction Types */
         .badge {
@@ -236,19 +237,93 @@
         }
         label { font-weight: 500; font-size: 0.9rem; color: var(--text-main); }
 
+        /* PIN Lock Screen */
+        .pin-screen {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            color: white;
+        }
+        .pin-screen.hidden { display: none !important; }
+        .pin-dots { display: flex; gap: 12px; margin: 20px 0; }
+        .pin-dot {
+            width: 18px; height: 18px; border-radius: 50%;
+            border: 2px solid white; background: transparent;
+            transition: background 0.2s;
+        }
+        .pin-dot.filled { background: white; }
+        .pin-keypad { display: grid; grid-template-columns: repeat(3, 70px); gap: 12px; }
+        .pin-key {
+            width: 70px; height: 70px; border-radius: 50%;
+            background: rgba(255,255,255,0.15); border: none; color: white;
+            font-size: 1.5rem; font-weight: bold;
+            backdrop-filter: blur(10px);
+        }
+        .pin-key:active { background: rgba(255,255,255,0.3); transform: scale(0.95); }
+        .pin-key.wide { grid-column: span 3; }
+
         /* Utilities */
         .hidden { display: none !important; }
         .flex { display: flex; align-items: center; gap: 8px; }
         .flex-between { display: flex; justify-content: space-between; align-items: center; }
         .clickable { cursor: pointer; }
+        .delete-btn {
+            background: none; border: none; color: var(--text-muted);
+            font-size: 1.1rem; cursor: pointer; padding: 4px;
+            opacity: 0.6; transition: opacity 0.2s;
+        }
+        .delete-btn:hover { opacity: 1; color: var(--danger); }
+        .settings-section { margin-bottom: 20px; }
+        .settings-section h3 { margin-bottom: 12px; color: var(--text-main); }
     </style>
 </head>
 <body>
 
-    <div id="app-container" class="container">
+    <!-- PIN Lock Screen -->
+    <div id="pin-screen" class="pin-screen">
+        <div style="text-align: center; max-width: 300px;">
+            <div style="font-size: 3rem; margin-bottom: 10px;">🔒</div>
+            <h2>સ્માર્ટ ખાતા</h2>
+            <p style="opacity: 0.9;">અક્સેસ કોડ દાખલ કરો</p>
+            <div class="pin-dots" id="pin-dots">
+                <div class="pin-dot" id="dot1"></div>
+                <div class="pin-dot" id="dot2"></div>
+                <div class="pin-dot" id="dot3"></div>
+                <div class="pin-dot" id="dot4"></div>
+            </div>
+            <p id="pin-error" class="hidden" style="color: #ffcccc; font-size: 0.9rem;">ગરબો કોડ. ફરી પ્રયત્ન કરો.</p>
+        </div>
+        <div class="pin-keypad">
+            <button class="pin-key" onclick="pinInput('1')">1</button>
+            <button class="pin-key" onclick="pinInput('2')">2</button>
+            <button class="pin-key" onclick="pinInput('3')">3</button>
+            <button class="pin-key" onclick="pinInput('4')">4</button>
+            <button class="pin-key" onclick="pinInput('5')">5</button>
+            <button class="pin-key" onclick="pinInput('6')">6</button>
+            <button class="pin-key" onclick="pinInput('7')">7</button>
+            <button class="pin-key" onclick="pinInput('8')">8</button>
+            <button class="pin-key" onclick="pinInput('9')">9</button>
+            <button class="pin-key wide" onclick="pinInput('clear')" style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                <span>⌫</span> ક્લીર
+            </button>
+            <button class="pin-key" onclick="pinInput('0')">0</button>
+            <button class="pin-key wide" onclick="pinInput('submit')" style="display:flex;align-items:center;justify-content:center;gap:8px; background:var(--primary);">
+                <span>✓</span> ઓકે
+            </button>
+        </div>
+    </div>
+
+    <div id="app-container" class="container hidden">
         <!-- Dashboard View -->
         <div id="view-dashboard" class="view">
-            <h2 class="text-center">સ્માર્ટ દુકાન ડેશબોર્ડ</h2>
+            <div class="flex-between">
+                <h2 class="text-center" style="flex:1">સ્માર્ટ દુકાન ડેશબોર્ડ</h2>
+            </div>
 
             <div class="grid">
                 <div class="stat-card" style="background-color: var(--primary);">
@@ -278,7 +353,7 @@
             <div class="voice-section">
                 <button id="mic-btn" class="mic-btn" onclick="toggleListening()">🎤</button>
                 <h3 id="mic-status">હિસાબ લખવા માટે દબાવો</h3>
-                <p class="small" id="voice-preview">દા.ત. "રમેશભાઈ ૫૦૦ ઉધાર" અથવા "સાબુ ૧૦ વેચાયા"</p>
+                <p class="small" id="voice-preview">દા.ત. "રમેશ ૫૦૦ ઉધાર" અથવા "ઘઉં ૨ કિલો વેચાયો"</p>
 
                 <!-- Quick Manual Entry Bar -->
                 <div class="quick-entry">
@@ -288,8 +363,8 @@
 
                 <!-- Sample Command Chips -->
                 <div class="sample-chips">
-                    <span class="chip" onclick="setVoiceCommand('રમેશભાઈ ૫૦૦ ઉધાર')">રમેશભાઈ ૫૦૦ ઉધાર</span>
-                    <span class="chip" onclick="setVoiceCommand('રમેશભાઈ ૨૦૦ જમા')">રમેશભાઈ ૨૦૦ જમા</span>
+                    <span class="chip" onclick="setVoiceCommand('રમેશ ૫૦૦ ઉધાર')">રમેશ ૫૦૦ ઉધાર</span>
+                    <span class="chip" onclick="setVoiceCommand('રમેશ ૨૦૦ જમા')">રમેશ ૨૦૦ જમા</span>
                     <span class="chip" onclick="setVoiceCommand('ઘઉં ૨ કિલો વેચાયો')">ઘઉં ૨ કિલો વેચાયો</span>
                     <span class="chip" onclick="setVoiceCommand('ખાંડ ૧ કિલો વેચાઈ')">ખાંડ ૧ કિલો વેચાઈ</span>
                 </div>
@@ -338,7 +413,15 @@
         <div id="view-settings" class="view hidden">
             <h2>સેટિંગ્સ અને બેકઅપ</h2>
 
-            <div class="card">
+            <div class="card settings-section">
+                <h3>🔐 સુરક્ષા (Access Code)</h3>
+                <label>વર્તમાન Access Code બદલો</label>
+                <input type="password" id="new-pin" placeholder "નવો 4-અંકનો કોડ" maxlength="4" pattern="\d*">
+                <button class="btn btn-primary" onclick="changePin()">કોડ બદલો</button>
+                <p class="small text-muted">ડિફૉલ્ટ કોડ: 1234</p>
+            </div>
+
+            <div class="card settings-section">
                 <h3>દુકાનની વિગતો (Shop Profile)</h3>
                 <label>દુકાનનું નામ</label>
                 <input type="text" id="shop-name" placeholder="દા.ત. શ્રી કૃપા કિરાણા" value="">
@@ -347,16 +430,17 @@
                 <button class="btn btn-primary" onclick="saveShopProfile()">સાચવો</button>
             </div>
 
-            <div class="card">
+            <div class="card settings-section">
                 <h3>ડેટા મેનેજમેન્ટ</h3>
                 <button class="btn btn-secondary" onclick="exportData()">💾 ડેટા બેકઅપ લો (JSON)</button>
                 <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">📂 બેકઅપ પાછું લાવો</button>
                 <input type="file" id="import-file" class="hidden" accept=".json" onchange="importData(event)">
-                <button class="btn btn-danger" onclick="resetApp()">⚠️ બધો ડેટા સાફ કરો</button>
+                <button class="btn btn-danger" onclick="loadDemoData()">ડેમો ડેટા લોડ કરો</button>
+                <button class="btn btn-danger" style="background:#991b1b;" onclick="emptyAllData()">બધો ડેટા ખાલી કરો (Empty All Data)</button>
             </div>
             <div class="card">
                 <h3>એપ વિશે</h3>
-                <p>ગુજરાતી સ્માર્ટ ખાતા v2.0</p>
+                <p>ગુજરાતી સ્માર્ટ ખાતા v3.0</p>
                 <p class="small text-muted">નાના વેપારીઓ માટે ખાસ બનાવેલ એપ. PWA સપોર્ટ સાથે.</p>
             </div>
         </div>
@@ -370,7 +454,7 @@
             <label>નામ</label>
             <input type="text" id="cust-name" placeholder="દા.ત. રમેશભાઈ">
             <label>મોબાઈલ નંબર</label>
-            <input type="number" id="cust-phone" placeholder="મોબાઈલ નંબર">
+            <input type="tel" id="cust-phone" placeholder="મોબાઈલ નંબર">
             <button class="btn btn-primary" onclick="addCustomer()">સાચવો</button>
             <button class="btn btn-outline" onclick="closeModals()">રદ કરો</button>
         </div>
@@ -383,17 +467,17 @@
             <div class="grid">
                 <div>
                     <label>ખરીદ ભાવ</label>
-                    <input type="number" id="item-cost" placeholder="₹">
+                    <input type="number" id="item-cost" placeholder="₹" step="0.5">
                 </div>
                 <div>
                     <label>વેચાણ ભાવ</label>
-                    <input type="number" id="item-sell" placeholder="₹">
+                    <input type="number" id="item-sell" placeholder="₹" step="0.5">
                 </div>
             </div>
             <label>સ્ટોક ક્વોન્ટિટી</label>
-            <input type="number" id="item-qty" placeholder="0">
+            <input type="number" id="item-qty" placeholder="0" min="0">
             <label>ચેતવણી લિમિટ (Low Stock)</label>
-            <input type="number" id="item-limit" value="5">
+            <input type="number" id="item-limit" value="5" min="1">
             <button class="btn btn-primary" onclick="addItem()">સાચવો</button>
             <button class="btn btn-outline" onclick="closeModals()">રદ કરો</button>
         </div>
@@ -403,7 +487,7 @@
             <h3 id="trans-title">વ્યવહાર ઉમેરો</h3>
             <input type="hidden" id="trans-cust-id">
             <label>રકમ (₹)</label>
-            <input type="number" id="trans-amount" placeholder="0">
+            <input type="number" id="trans-amount" placeholder="0" step="0.5" min="0.5">
             <label>નોંધ</label>
             <input type="text" id="trans-note" placeholder="શાના માટે?">
             <button class="btn btn-primary" id="trans-btn-save" onclick="saveTransaction()">જમા / ઉધાર કરો</button>
@@ -429,10 +513,20 @@
             <div id="history-list"></div>
             <button class="btn btn-outline" onclick="closeModals()">બંધ કરો</button>
         </div>
+
+        <!-- Confirm Delete Modal -->
+        <div id="modal-confirm-delete" class="modal hidden" onclick="event.stopPropagation()">
+            <h3>વિના_strict કરી દેશો?</h3>
+            <p id="confirm-delete-msg"></p>
+            <div class="flex" style="gap:10px">
+                <button class="btn btn-danger" style="flex:1" id="confirm-delete-yes">હા, કાઢી દો</button>
+                <button class="btn btn-outline" style="flex:1" onclick="closeModals()">ના</button>
+            </div>
+        </div>
     </div>
 
     <!-- Bottom Navigation -->
-    <nav class="bottom-nav">
+    <nav class="bottom-nav" id="bottom-nav">
         <a class="nav-item active" onclick="switchView('dashboard', this)">
             <span class="nav-icon">🏠</span>
             <span>હોમ</span>
@@ -457,23 +551,37 @@
             customers: [],
             inventory: [],
             transactions: [],
-            shopProfile: { name: '', upi: '' }
+            shopProfile: { name: '', upi: '' },
+            pin: '1234'
         };
 
         const STORAGE_KEY = 'GJ_SMART_KHATA_DATA';
         const GUJ_DIGITS = '૦૧૨૩૪૫૬૭૮૯';
+
+        // PIN State
+        let pinInputBuffer = '';
+        let pendingDelete = { type: null, id: null };
 
         // --- Initialization ---
         function init() {
             const savedData = localStorage.getItem(STORAGE_KEY);
             if (savedData) {
                 state = JSON.parse(savedData);
-                // Ensure shopProfile exists for old data
+                // Ensure all fields exist for old data
                 if (!state.shopProfile) state.shopProfile = { name: '', upi: '' };
+                if (!state.pin) state.pin = '1234';
             } else {
-                loadSampleData();
+                // First run - start with empty data, user can load demo
+                state = {
+                    customers: [],
+                    inventory: [],
+                    transactions: [],
+                    shopProfile: { name: '', upi: '' },
+                    pin: '1234'
+                };
+                saveState();
             }
-            renderAll();
+            showPinScreen();
         }
 
         function loadSampleData() {
@@ -495,6 +603,63 @@
 
         function saveState() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        // --- PIN Lock Screen ---
+        function showPinScreen() {
+            document.getElementById('pin-screen').classList.remove('hidden');
+            document.getElementById('app-container').classList.add('hidden');
+            document.getElementById('bottom-nav').classList.add('hidden');
+            pinInputBuffer = '';
+            updatePinDots();
+        }
+
+        function hidePinScreen() {
+            document.getElementById('pin-screen').classList.add('hidden');
+            document.getElementById('app-container').classList.remove('hidden');
+            document.getElementById('bottom-nav').classList.remove('hidden');
+            renderAll();
+        }
+
+        function updatePinDots() {
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById('dot' + i);
+                if (i <= pinInputBuffer.length) {
+                    dot.classList.add('filled');
+                } else {
+                    dot.classList.remove('filled');
+                }
+            }
+        }
+
+        function pinInput(action) {
+            if (action === 'clear') {
+                pinInputBuffer = '';
+            } else if (action === 'submit') {
+                if (pinInputBuffer === state.pin) {
+                    document.getElementById('pin-error').classList.add('hidden');
+                    hidePinScreen();
+                } else {
+                    document.getElementById('pin-error').classList.remove('hidden');
+                    pinInputBuffer = '';
+                    setTimeout(() => updatePinDots(), 300);
+                }
+            } else if (pinInputBuffer.length < 4) {
+                pinInputBuffer += action;
+            }
+            updatePinDots();
+        }
+
+        function changePin() {
+            const newPin = document.getElementById('new-pin').value;
+            if (newPin.length !== 4 || !/^\d{4}$/.test(newPin)) {
+                alert("કોડ 4 અંકનો હોવા જોઈએ");
+                return;
+            }
+            state.pin = newPin;
+            saveState();
+            document.getElementById('new-pin').value = '';
+            alert("એક્સેસ કોડ બદલાઈ ગયો!");
         }
 
         // --- View Switching ---
@@ -547,13 +712,14 @@
 
                 return `
                 <div class="list-item">
-                    <div class="item-info">
-                        <h4>${badgeHtml}${t.note || 'વ્યવહાર'}</h4>
+                    <div class="item-info" style="flex:1; min-width:0;">
+                        <h4 style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${badgeHtml}${t.note || 'વ્યવહાર'}</h4>
                         <p>${new Date(t.date).toLocaleTimeString('gu-IN', { hour: '2-digit', minute: '2-digit' })}</p>
                     </div>
                     <div class="${t.amount >= 0 ? 'amount-pos' : 'amount-neg'}">
                         ₹${Math.abs(t.amount)}
                     </div>
+                    <button class="delete-btn" onclick="confirmDelete('transaction', ${t.id})" title="કાઢી દો">🗑️</button>
                 </div>
             `;
             }).join('') || '<p class="text-center text-muted">હજી કોઈ વ્યવહાર નથી</p>';
@@ -564,8 +730,8 @@
             list.innerHTML = state.customers.map(c => `
                 <div class="card clickable" onclick="showCustomerHistory(${c.id})">
                     <div class="flex-between">
-                        <div>
-                            <h3 style="margin:0">${c.name}</h3>
+                        <div style="flex:1; min-width:0;">
+                            <h3 style="margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</h3>
                             <p class="small text-muted">${c.phone}</p>
                         </div>
                         <div class="text-right">
@@ -579,6 +745,7 @@
                         <button class="btn btn-danger btn-outline" style="padding: 8px; flex:1;" onclick="event.stopPropagation(); prepareTrans(${c.id}, 'udhar')">ઉધાર</button>
                         <button class="btn btn-primary btn-outline" style="padding: 8px; flex:1;" onclick="event.stopPropagation(); prepareTrans(${c.id}, 'jama')">જમા</button>
                         <button class="btn btn-secondary btn-icon" title="WhatsApp Reminder" onclick="event.stopPropagation(); sendWhatsApp(${c.id})">💬</button>
+                        <button class="delete-btn" onclick="event.stopPropagation(); confirmDelete('customer', ${c.id})" title="ગ્રાહક કાઢી દો">🗑️</button>
                     </div>
                 </div>
             `).join('') || '<p class="text-center text-muted">કોઈ ગ્રાહક નથી</p>';
@@ -592,11 +759,12 @@
                         <h4>${i.name} ${i.qty <= i.limit ? '<span class="badge badge-danger">Low</span>' : ''}</h4>
                         <p>ખરીદ: ₹${i.cost} | વેચાણ: ₹${i.sell}</p>
                     </div>
-                    <div class="text-right">
+                    <div class="text-right" style="display:flex; align-items:center; gap:10px;">
                         <div class="bold" style="color: ${i.qty <= i.limit ? 'var(--danger)' : 'var(--text-main)'}">
                             ${i.qty} નંગ
                         </div>
                         <button class="small" style="background:none; border:none; color:var(--secondary); text-decoration:underline;" onclick="editStock(${i.id})">સ્ટોક ઉમેરો</button>
+                        <button class="delete-btn" onclick="confirmDelete('stock', ${i.id})" title="આઈટમ કાઢી દો">🗑️</button>
                     </div>
                 </div>
             `).join('') || '<p class="text-center text-muted">સ્ટોક ખાલી છે</p>';
@@ -628,14 +796,20 @@
                 stopListening();
             };
 
-            recognition.onerror = () => {
+            recognition.onerror = (e) => {
                 stopListening();
-                alert("માફ કરશો, હું સાંભળી શક્યો નહીં. ફરી પ્રયત્ન કરો.");
+                let msg = "માફ કરશો, હું સાંભળી શક્યો નહીં.";
+                if (e.error === 'not-allowed' || e.error === 'permission-denied') {
+                    msg = "માઈકરોફોન પરવાનગી નાખીને ફરી પ્રયત્ન કરો.";
+                } else if (e.error === 'no-speech') {
+                    msg = "કોઈ બોલી શક્યો નથી. ફરી બોલો.";
+                }
+                alert(msg);
             };
         }
 
         function toggleListening() {
-            if (!recognition) return alert("તમારું બ્રાઉઝર વોઈસ સપોર્ટ કરતું નથી.");
+            if (!recognition) return alert("તમારું બ્રાઉઝર વોઈસ સપોર્ટ કરતું નથી. નીચેના ટેક્સ્ટ બોક્સનો ઉપયોગ કરો.");
             const btn = document.getElementById('mic-btn');
             if (btn.classList.contains('listening')) {
                 stopListening();
@@ -648,14 +822,19 @@
             const btn = document.getElementById('mic-btn');
             btn.classList.add('listening');
             document.getElementById('mic-status').innerText = "હું સાંભળું છું...";
-            recognition.start();
+            try {
+                recognition.start();
+            } catch (e) {
+                stopListening();
+                alert("વોઈસ શરૂ કરી શકાયો નથી.");
+            }
         }
 
         function stopListening() {
             const btn = document.getElementById('mic-btn');
             btn.classList.remove('listening');
             document.getElementById('mic-status').innerText = "હિસાબ લખવા માટે દબાવો";
-            recognition.stop();
+            try { recognition.stop(); } catch(e) {}
         }
 
         // Convert Gujarati digits to English
@@ -668,21 +847,26 @@
 
         function parseVoiceCommand(text) {
             // Convert Gujarati digits first
-            const cleanText = gujToEngDigits(text);
-            const words = cleanText.split(' ');
+            const cleanText = gujToEngDigits(text).toLowerCase();
             const numbers = cleanText.match(/\d+/g);
 
             if (!numbers) return;
             const amount = parseInt(numbers[0]);
 
-            // Check for customer match
+            // Flexible keyword matching
+            const isUdhar = /ઉધાર|બાકી|credit|udhar/.test(cleanText);
+            const isJama = /જમા|આપ્યા|payment|jama|aapya/.test(cleanText);
+            const isSale = /વેચ|વેચાયો|વેચાઈ|sale|vech|vechaya/.test(cleanText);
+
+            // Check for customer match (partial name matching)
             for (let c of state.customers) {
-                const custFirstName = c.name.split(' ')[0];
-                if (cleanText.includes(custFirstName)) {
-                    if (cleanText.includes('ઉધાર') || cleanText.includes('બાકી')) {
+                const custKeywords = c.name.toLowerCase().split(/\s+/);
+                const matched = custKeywords.some(kw => kw.length >= 2 && cleanText.includes(kw));
+                if (matched) {
+                    if (isUdhar) {
                         updateBalance(c.id, amount);
                         speak(`ઠીક છે, ${c.name} ના ખાતામાં ${amount} રૂપિયા ઉધાર કર્યા.`);
-                    } else if (cleanText.includes('જમા') || cleanText.includes('આપ્યા')) {
+                    } else if (isJama) {
                         updateBalance(c.id, -amount);
                         speak(`ઠીક છે, ${c.name} પાસેથી ${amount} રૂપિયા જમા લીધા.`);
                     }
@@ -691,14 +875,13 @@
                 }
             }
 
-            // Check for inventory match
+            // Check for inventory match (partial name matching)
             for (let i of state.inventory) {
-                const itemKeywords = i.name.split(' ')[0].substring(0, 3);
-                if (cleanText.includes(itemKeywords)) {
-                    if (cleanText.includes('વેચ') || cleanText.includes('આપ')) {
-                        processSale(i.id, amount);
-                        speak(`ઠીક છે, ${i.name} ના ${amount} નંગ વેચાયા.`);
-                    }
+                const itemKeywords = i.name.toLowerCase().split(/\s+/);
+                const matched = itemKeywords.some(kw => kw.length >= 2 && cleanText.includes(kw));
+                if (matched && isSale) {
+                    processSale(i.id, amount);
+                    speak(`ઠીક છે, ${i.name} ના ${amount} નંગ વેચાયા.`);
                     renderAll(); // Refresh UI immediately
                     return;
                 }
@@ -887,6 +1070,38 @@
             showModal('history');
         }
 
+        // --- Delete Confirmation ---
+        function confirmDelete(type, id) {
+            pendingDelete = { type, id };
+            let msg = '';
+            if (type === 'transaction') {
+                const t = state.transactions.find(x => x.id === id);
+                msg = `આ વ્યવહાર કાઢી દેવો?<br>"${t?.note || 'વ્યવહાર'}" - ₹${Math.abs(t?.amount || 0)}`;
+            } else if (type === 'customer') {
+                const c = state.customers.find(x => x.id === id);
+                msg = `ગ્રાહક "${c?.name}" કાઢી દેવો? આમાં બાકી ₹${Math.abs(c?.balance || 0)} છે.`;
+            } else if (type === 'stock') {
+                const i = state.inventory.find(x => x.id === id);
+                msg = `આઈટમ "${i?.name}" કાઢી દેવો? સ્ટોક: ${i?.qty}`;
+            }
+            document.getElementById('confirm-delete-msg').innerHTML = msg;
+            document.getElementById('confirm-delete-yes').onclick = executeDelete;
+            showModal('confirm-delete');
+        }
+
+        function executeDelete() {
+            if (pendingDelete.type === 'transaction') {
+                state.transactions = state.transactions.filter(t => t.id !== pendingDelete.id);
+            } else if (pendingDelete.type === 'customer') {
+                state.customers = state.customers.filter(c => c.id !== pendingDelete.id);
+            } else if (pendingDelete.type === 'stock') {
+                state.inventory = state.inventory.filter(i => i.id !== pendingDelete.id);
+            }
+            saveState();
+            closeModals();
+            renderAll();
+        }
+
         // --- Helper functions ---
         function updateItemSelects() {
             const sel = document.getElementById('sale-item-select');
@@ -944,8 +1159,9 @@
             const reader = new FileReader();
             reader.onload = function(e) {
                 state = JSON.parse(e.target.result);
-                // Ensure shopProfile exists
+                // Ensure all fields exist
                 if (!state.shopProfile) state.shopProfile = { name: '', upi: '' };
+                if (!state.pin) state.pin = '1234';
                 saveState();
                 renderAll();
                 alert("ડેટા સફળતાપૂર્વક લોડ થયો!");
@@ -953,10 +1169,26 @@
             reader.readAsText(file);
         }
 
-        function resetApp() {
-            if (confirm("શું તમે ખરેખર બધો ડેટા ભૂંસવા માંગો છો? આ પાછું નહીં મળે.")) {
-                localStorage.removeItem(STORAGE_KEY);
-                location.reload();
+        function loadDemoData() {
+            if (confirm("ડેમો ડેટા લોડ કરશે? હાલનું ડેટા ગુમાવી શકાય.")) {
+                loadSampleData();
+                renderAll();
+                alert("ડેમો ડેટા લોડ થયું!");
+            }
+        }
+
+        function emptyAllData() {
+            if (confirm("શું તમે ખરેખર બધો ડેટા ખાલી કરવા માંગો છો? આ પાછું નહીં મળે.")) {
+                if (confirm("અંતિમ ચેતવણી: બધા ગ્રાહક, સ્ટોક, વ્યવહાર કાઢી દિશે?")) {
+                    state.customers = [];
+                    state.inventory = [];
+                    state.transactions = [];
+                    state.shopProfile = { name: '', upi: '' };
+                    // PIN remains unchanged
+                    saveState();
+                    renderAll();
+                    alert("બધો ડેટા ખાલી કરવામાં આવ્યું!");
+                }
             }
         }
 
